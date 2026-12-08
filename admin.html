@@ -78,7 +78,12 @@
   .ph-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
   .ph-head h2{margin:0}
   .ph-count{color:var(--muted);font-size:.85rem}
-  .upl{display:inline-block;position:relative;overflow:hidden}
+  .upl{display:inline-flex;align-items:center;gap:9px;position:relative;overflow:hidden;cursor:pointer;color:#fff;padding:.8em 1.35em;border-radius:13px;font-weight:700;background:linear-gradient(135deg,#12a0c2,var(--teal-d));box-shadow:0 8px 20px rgba(14,116,144,.32),inset 0 1px 0 rgba(255,255,255,.25);transition:transform .15s,box-shadow .15s,filter .15s}
+  .upl:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(14,116,144,.4),inset 0 1px 0 rgba(255,255,255,.25);filter:brightness(1.06)}
+  .upl:active{transform:translateY(0);box-shadow:0 4px 10px rgba(14,116,144,.3)}
+  .upl:focus-within{outline:3px solid #8fd8ea;outline-offset:2px}
+  .upl svg{width:20px;height:20px;flex:none;stroke:#fff;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  .upl.busy{opacity:.65;pointer-events:none}
   .upl input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
   .prog{height:6px;border-radius:6px;background:var(--mist);overflow:hidden;margin-top:8px;display:none}
   .prog i{display:block;height:100%;width:0;background:var(--teal);transition:width .2s}
@@ -568,7 +573,7 @@ function drawPhotos(){
   body.innerHTML = `<p class="sub" style="margin:0 0 12px">${esc(t("ph_hint"))} ${esc(t("ph_view"))}</p>` + PH_SECTIONS.map(k => {
     const list = phOf(k);
     const cells = list.map((x,i) => `<div class="ph" data-id="${x.id}"><img src="${esc(photoSrc(x.path))}" alt="" loading="lazy"><span class="n ${i === 0 && k[0] === "r" ? "cover" : ""}">${i === 0 && k[0] === "r" ? esc(t("ph_cover")) : (i + 1)}</span><div class="bar"><button type="button" data-a="left" title="${esc(t("ph_earlier"))}" ${i === 0 ? "disabled" : ""}>◀</button><button type="button" class="del" data-a="del" title="${esc(t("ph_delete"))}">✕</button><button type="button" data-a="right" title="${esc(t("ph_later"))}" ${i === list.length - 1 ? "disabled" : ""}>▶</button></div></div>`).join("");
-    return `<section class="card" data-sec="${k}"><div class="ph-head"><div><h2>${esc(phTitle(k))}</h2><span class="ph-count">${list.length} ${esc(t("ph_photos"))}</span></div><label class="btn upl">${esc(t("ph_add"))}<input type="file" accept="image/jpeg,image/png,image/webp" multiple></label></div><div class="prog"><i></i></div>${list.length ? `<div class="ph-grid">${cells}</div>` : `<p class="empty">${esc(t("ph_empty"))}</p>`}</section>`;
+    return `<section class="card" data-sec="${k}"><div class="ph-head"><div><h2>${esc(phTitle(k))}</h2><span class="ph-count">${list.length} ${esc(t("ph_photos"))}</span></div><label class="btn upl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8a1 1 0 0 1 1-1h3l1.6-2h6.8L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><circle cx="12" cy="13" r="3.5"/></svg><span>${esc(t("ph_add"))}</span><input type="file" accept="image/jpeg,image/png,image/webp" multiple></label></div><div class="prog"><i></i></div>${list.length ? `<div class="ph-grid">${cells}</div>` : `<p class="empty">${esc(t("ph_empty"))}</p>`}</section>`;
   }).join("");
 }
 $("ph-body").addEventListener("click", async e => {
@@ -624,7 +629,7 @@ $("ph-body").addEventListener("change", async e => {
   const inp = e.target; if (!inp.matches('input[type="file"]')) return;
   const card = inp.closest("[data-sec]"), sec = card.dataset.sec, files = [...inp.files]; inp.value = ""; if (!files.length || PH_BUSY) return;
   const bad = files.filter(f => !/^image\/(jpeg|png|webp)$/.test(f.type)); if (bad.length) { toast(t("ph_err_type"), "err"); return; }
-  PH_BUSY = true; const prog = card.querySelector(".prog"), bar = prog.firstElementChild; prog.style.display = "block"; let added = 0;
+  PH_BUSY = true; const prog = card.querySelector(".prog"), bar = prog.firstElementChild; prog.style.display = "block"; card.querySelector(".upl").classList.add("busy"); let added = 0;
   try {
     for (let n = 0; n < files.length; n++) {
       toast(t("ph_uploading", {a:n + 1, b:files.length})); bar.style.width = Math.round(n * 100 / files.length) + "%";
