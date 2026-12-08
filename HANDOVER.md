@@ -67,3 +67,12 @@ English, French, Spanish and Arabic (Arabic switches the page to right-to-left).
 - Security: only the e-mail written in `public.is_admin()` (setup.sql) can change settings or read events (Row Level Security). Turn OFF "Allow new users to sign up" in Supabase Auth. The anon key in config.js is public by design.
 - Risk: anyone can insert fake events (spam the statistics); they cannot read or change anything else.
 - Admin page v2 (Nov 2026): EN/FR/AR (RTL for Arabic, choice remembered in localStorage `mz_admin_lang`; all texts in the `I18N` object inside admin.html). Statistics: KPI cards with change vs the previous period + sparklines, plain-language insights, visits/requests chart with hover tooltip (hourly for "Today"), visit→request funnel, sources, language/device donuts, room performance, sections reached, busiest hours/weekdays, latest requests, CSV export (anonymous event data only).
+
+## Photo manager (added Dec 2026) — owner manages photos from admin.html > Photos
+- Files: `supabase/photos.sql` (table `site_photos` + public storage bucket `site-images`; run once in the hotel-miramar SQL Editor, after `setup.sql`). Code: "Photos" tab in `admin.html`; `applyPhotos()` / `buildSlider()` in `index.html`.
+- Sections: `gallery`, `dining`, `r1`..`r5` (room cards; first photo = cover, the rest = the card's slider).
+- First use: Admin > Photos > "Import the current photos" copies the built-in photo list (paths `images/...`) into `site_photos` and sets `photos_managed = true`. Until then the website uses the built-in photos (nothing changes).
+- After that the website shows exactly what the admin page lists (an empty section stays empty). Uploaded photos are resized in the browser to max 1600 px (never cropped), saved as JPEG in storage `site-images/<section>/<timestamp>-<random>.jpg`.
+- Deleting a built-in photo only removes it from the list (the file stays in the repo, harmless). Deleting an uploaded photo also deletes its file from storage.
+- Safety nets: the website caches the last photo list (localStorage `mz_photos`); if Supabase is unreachable it shows the cached or built-in photos.
+- Limits: Supabase free plan = 1 GB storage (about 5,000 photos of this size) and projects can pause after a week without any activity (visits count as activity).

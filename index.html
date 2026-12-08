@@ -1191,9 +1191,8 @@ $("rv-step2").addEventListener("submit", async e => {
 });
 
 /* Room photo sliders: first photo is the card's own picture, then the extra photos */
-document.querySelectorAll(".room-img[data-photos], .dm-main[data-photos]").forEach(box => {
-  const first = (getComputedStyle(box).getPropertyValue("--img").match(/url\(["']?(.*?)["']?\)/)||[])[1];
-  const list = [first, ...box.dataset.photos.split(",")].filter(Boolean);
+function buildSlider(box, list){
+  box.querySelectorAll(":scope > .rs, :scope > .rb, :scope > .rcount").forEach(x => x.remove());
   if (list.length < 2) return;
   const rs = document.createElement("div"); rs.className = "rs";
   rs.innerHTML = list.map((src,i) => `<img src="${src}" alt="" ${i? 'loading="lazy"':''}>`).join("");
@@ -1207,6 +1206,10 @@ document.querySelectorAll(".room-img[data-photos], .dm-main[data-photos]").forEa
   rs.addEventListener("scroll", () => { cnt.textContent = (idx() + 1) + " / " + list.length; }, {passive:true});
   box.prepend(rs); box.append(prev, next, cnt);
   box.querySelector(".tag") && box.append(box.querySelector(".tag"));
+}
+document.querySelectorAll(".room-img[data-photos]").forEach(box => {
+  const first = (getComputedStyle(box).getPropertyValue("--img").match(/url\(["']?(.*?)["']?\)/)||[])[1];
+  buildSlider(box, [first, ...box.dataset.photos.split(",")].filter(Boolean));
 });
 
 /* Room filter chips (phone) */
@@ -1229,7 +1232,7 @@ const lb = document.getElementById("lb"), lbImg = lb.querySelector("img");
 let tiles = [], cur = 0;
 const srcOf = el => (getComputedStyle(el).getPropertyValue("--img").match(/url\(["']?(.*?)["']?\)/)||[])[1];
 const show = i => { cur = (i + tiles.length) % tiles.length; lbImg.src = srcOf(tiles[cur]); lb.classList.add("open"); };
-document.querySelectorAll(".mz, .g").forEach(t => t.addEventListener("click", () => { const sec = t.closest("section"); tiles = [...sec.querySelectorAll(".mz, .g")]; show(tiles.indexOf(t)); }));
+document.addEventListener("click", e => { const t = e.target.closest(".mz, .g"); if (!t) return; const sec = t.closest("section"); tiles = [...sec.querySelectorAll(".mz, .g")]; show(tiles.indexOf(t)); });
 lb.querySelector(".lb-x").onclick = () => lb.classList.remove("open");
 lb.querySelector(".lb-p").onclick = e => { e.stopPropagation(); show(cur-1); };
 lb.querySelector(".lb-n").onclick = e => { e.stopPropagation(); show(cur+1); };
@@ -1266,15 +1269,38 @@ function applySettings(){
   if (selRoom && ROOMS.find(r => r.k === selRoom && r.hidden)) selRoom = null;
   updateBanner();
 }
+/* ===== Photos managed from the admin page (only when the owner has switched it on: setting photos_managed) ===== */
+const safeUrl = u => String(u).replace(/[^A-Za-z0-9_\-.\/:%]/g, "");
+const photoUrl = p => safeUrl(/^images\//.test(p) ? p : SB.url + "/storage/v1/object/public/site-images/" + p);
+function applyPhotos(rows){
+  if (!rows || SET.photos_managed !== true) return;
+  const by = {}; rows.forEach(r => (by[r.section] = by[r.section] || []).push(r));
+  Object.values(by).forEach(a => a.sort((x,y) => (x.sort - y.sort) || ((x.id||0) - (y.id||0))));
+  const tile = u => `<div class="mz" style="--img:url('${u}')"><img src="${u}" alt="" loading="lazy"></div>`;
+  [["gallery","#gallery .mosaic"],["dining","#dining .mosaic"]].forEach(([sec,sel]) => { const el = document.querySelector(sel); if (el) el.innerHTML = (by[sec] || []).map(r => tile(photoUrl(r.path))).join(""); });
+  ROOMS.forEach((r,i) => {
+    const card = document.querySelectorAll(".room")[i]; if (!card) return;
+    const box = card.querySelector(".room-img"), list = (by[r.k] || []).map(x => photoUrl(x.path));
+    box.style.setProperty("--img", list.length ? "url('" + list[0] + "')" : "none"); box.dataset.photos = list.slice(1).join(",");
+    r.img = list.length ? "url('" + list[0] + "')" : "none";
+    buildSlider(box, list);
+  });
+}
+let PH_SIG = "";
+function usePhotos(rows){ const sig = JSON.stringify(rows); if (sig === PH_SIG) return; PH_SIG = sig; applyPhotos(rows); }
 async function loadSettings(){
   if (!sbOn) return;
-  try { const c = localStorage.getItem("mz_settings"); if (c) { SET = JSON.parse(c); applySettings(); } } catch(e){}
+  try { const c = localStorage.getItem("mz_settings"); if (c) { SET = JSON.parse(c); applySettings(); const pc = localStorage.getItem("mz_photos"); if (pc) usePhotos(JSON.parse(pc)); } } catch(e){}
   try {
     const r = await fetch(SB.url + "/rest/v1/site_settings?select=key,value", {headers:Object.assign({apikey:SB.key}, sbAuth())});
     if (!r.ok) return;
     const rows = await r.json(), o = {}; rows.forEach(x => o[x.key] = x.value);
     SET = o; try { localStorage.setItem("mz_settings", JSON.stringify(o)); } catch(e){}
     applySettings();
+    if (SET.photos_managed === true) {
+      const pr = await fetch(SB.url + "/rest/v1/site_photos?select=id,section,path,sort&order=sort.asc,id.asc", {headers:Object.assign({apikey:SB.key}, sbAuth())});
+      if (pr.ok) { const prow = await pr.json(); try { localStorage.setItem("mz_photos", JSON.stringify(prow)); } catch(e){} usePhotos(prow); }
+    } else { try { localStorage.removeItem("mz_photos"); } catch(e){} }
   } catch(e){}
 }
 /* Anonymous statistics: no names, e-mails or phone numbers. Skipped for visitors who send "Do Not Track". */

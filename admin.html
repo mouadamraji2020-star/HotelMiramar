@@ -49,6 +49,24 @@
   .toast.err{background:#fdecea;color:#8a2f13;border-color:#f3c3ba}
   .toast.err::before{content:"!";background:var(--bad)}
   .toast.show{opacity:1;transform:translate(-50%,0)}
+  /* ---------- photos ---------- */
+  .ph-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin:12px 0}
+  .ph{position:relative;border-radius:12px;overflow:hidden;background:#0c1116;aspect-ratio:4/3;border:1px solid var(--line)}
+  .ph img{width:100%;height:100%;object-fit:contain;display:block}
+  .ph .n{position:absolute;top:6px;inset-inline-start:6px;background:rgba(11,27,39,.78);color:#fff;font:700 .72rem inherit;padding:.15em .55em;border-radius:999px}
+  .ph .n.cover{background:var(--gold);color:var(--ink)}
+  .ph .bar{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;gap:4px;padding:6px;background:linear-gradient(transparent,rgba(11,27,39,.85));direction:ltr}
+  .ph .bar button{border:0;border-radius:8px;width:34px;height:30px;background:rgba(255,255,255,.92);color:var(--ink);font:700 1rem inherit;cursor:pointer}
+  .ph .bar button.del{background:#fdecea;color:#a4281a}
+  .ph .bar button:disabled{opacity:.35;cursor:default}
+  .ph.busy{opacity:.5;pointer-events:none}
+  .ph-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .ph-head h2{margin:0}
+  .ph-count{color:var(--muted);font-size:.85rem}
+  .upl{display:inline-block;position:relative;overflow:hidden}
+  .upl input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+  .prog{height:6px;border-radius:6px;background:var(--mist);overflow:hidden;margin-top:8px;display:none}
+  .prog i{display:block;height:100%;width:0;background:var(--teal);transition:width .2s}
   /* ---------- statistics ---------- */
   .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
   .seg{display:flex;background:#fff;border:1px solid var(--line);border-radius:12px;padding:3px;gap:2px}
@@ -147,6 +165,7 @@
   <div class="hide" id="app">
     <div class="tabs">
       <button class="tab on" data-tab="controls" type="button" data-i18n="tab_controls">Controls</button>
+      <button class="tab" data-tab="photos" type="button" data-i18n="tab_photos">Photos</button>
       <button class="tab" data-tab="stats" type="button" data-i18n="tab_stats">Statistics</button>
     </div>
 
@@ -163,6 +182,15 @@
         <label class="f" for="b_ar" data-i18n="banner_ar_lbl">Message in Arabic</label><textarea id="b_ar" maxlength="140" dir="rtl"></textarea>
         <p style="margin-top:12px"><button class="btn" id="saveBanner" type="button" data-i18n="banner_save">Save banner text</button></p>
       </section>
+    </div>
+
+    <div class="hide" id="tab-photos">
+      <section class="card hide" id="ph-import">
+        <h2 data-i18n="ph_import_title">Take over the website photos</h2>
+        <p class="sub" data-i18n="ph_import_text"></p>
+        <button class="btn" id="ph-import-btn" type="button" data-i18n="ph_import_btn">Import the current photos</button>
+      </section>
+      <div id="ph-body"></div>
     </div>
 
     <div class="hide" id="tab-stats">
@@ -189,7 +217,7 @@
 <script>
 /* ======================= translations ======================= */
 const I18N = {
-en:{admin:"ADMIN",view_site:"View site",sign_out:"Sign out",sign_in:"Sign in",sign_in_sub:"Only the hotel owner can sign in here.",email:"E-mail",password:"Password",
+en:{"tab_photos":"Photos","ph_title":"Photos","ph_import_title":"Take over the website photos","ph_import_text":"First time only: this copies the list of the photos that are on the website now into your admin page, so that you can delete, reorder and add photos yourself. Nothing changes on the website when you click.","ph_import_btn":"Import the current photos","ph_importing":"Importing…","ph_imported":"Done. You can now manage the photos.","ph_gallery":"Gallery","ph_dining":"Café-restaurant","ph_hint":"The first photo of a room is the cover photo on its card. Use ◀ ▶ to change the order. Photos are shown whole, never cropped.","ph_add":"Add photos","ph_cover":"Cover","ph_photos":"photos","ph_empty":"No photos here yet.","ph_del_confirm":"Delete this photo from the website? This cannot be undone.","ph_deleted":"Photo deleted","ph_uploading":"Uploading {a} of {b}…","ph_uploaded":"{n} photo(s) added","ph_err_upload":"Could not add the photo ({n}). Check the photo and try again.","ph_err_save":"Could not save ({n}).","ph_err_type":"Only JPG, PNG or WebP photos can be added.","ph_moved":"Order saved","ph_earlier":"Move earlier","ph_later":"Move later","ph_delete":"Delete","ph_need_setup":"The photo manager is not set up yet in Supabase (table site_photos is missing). Run the file supabase/photos.sql in the SQL Editor.","ph_view":"Photos live on the website within a few seconds.",admin:"ADMIN",view_site:"View site",sign_out:"Sign out",sign_in:"Sign in",sign_in_sub:"Only the hotel owner can sign in here.",email:"E-mail",password:"Password",
  nocfg_title:"Not connected yet",nocfg_text:"The admin page needs the hotel's Supabase connection. Open config.js and fill in the project URL and the key.",err_login:"Wrong e-mail or password.",
  tab_controls:"Controls",tab_stats:"Statistics",
  res_title:"Reservations",res_sub:"Changes are saved at once and appear on the website within seconds.",res_on:"Accept online reservation requests",res_on_hint:"When off, “Book now” shows a “please call us” message instead of the form.",
@@ -212,7 +240,7 @@ en:{admin:"ADMIN",view_site:"View site",sign_out:"Sign out",sign_in:"Sign in",si
  nodata_msg:"No data for this period yet. If the website has been connected for a while and you still see nothing, check that you signed in with the admin e-mail.",
  direct:"Direct / unknown",phone:"Phone",tablet:"Tablet",computer:"Computer",l_en:"English",l_fr:"French",l_es:"Spanish",l_ar:"Arabic",
  s_about:"The hotel",s_rooms:"Rooms",s_amenities:"Services",s_dining:"Restaurant",s_gallery:"Gallery",s_location:"Location",s_contact:"Contact"},
-fr:{admin:"ADMINISTRATION",view_site:"Voir le site",sign_out:"Se déconnecter",sign_in:"Se connecter",sign_in_sub:"Seul le propriétaire de l'hôtel peut se connecter ici.",email:"E-mail",password:"Mot de passe",
+fr:{"tab_photos":"Photos","ph_title":"Photos","ph_import_title":"Reprendre les photos du site","ph_import_text":"Une seule fois : cela copie la liste des photos actuellement sur le site dans cette page d'administration, pour que vous puissiez supprimer, réordonner et ajouter des photos vous-même. Rien ne change sur le site quand vous cliquez.","ph_import_btn":"Importer les photos actuelles","ph_importing":"Importation…","ph_imported":"Terminé. Vous pouvez maintenant gérer les photos.","ph_gallery":"Galerie","ph_dining":"Café-restaurant","ph_hint":"La première photo d'une chambre est la photo de couverture de sa carte. Utilisez ◀ ▶ pour changer l'ordre. Les photos sont affichées en entier, jamais recadrées.","ph_add":"Ajouter des photos","ph_cover":"Couverture","ph_photos":"photos","ph_empty":"Pas encore de photos ici.","ph_del_confirm":"Supprimer cette photo du site ? Cette action est irréversible.","ph_deleted":"Photo supprimée","ph_uploading":"Envoi {a} sur {b}…","ph_uploaded":"{n} photo(s) ajoutée(s)","ph_err_upload":"Impossible d'ajouter la photo ({n}). Vérifiez la photo et réessayez.","ph_err_save":"Enregistrement impossible ({n}).","ph_err_type":"Seules les photos JPG, PNG ou WebP peuvent être ajoutées.","ph_moved":"Ordre enregistré","ph_earlier":"Déplacer avant","ph_later":"Déplacer après","ph_delete":"Supprimer","ph_need_setup":"Le gestionnaire de photos n'est pas encore installé dans Supabase (table site_photos absente). Exécutez le fichier supabase/photos.sql dans l'éditeur SQL.","ph_view":"Les photos sont en ligne sur le site en quelques secondes.",admin:"ADMINISTRATION",view_site:"Voir le site",sign_out:"Se déconnecter",sign_in:"Se connecter",sign_in_sub:"Seul le propriétaire de l'hôtel peut se connecter ici.",email:"E-mail",password:"Mot de passe",
  nocfg_title:"Pas encore connecté",nocfg_text:"La page d'administration a besoin de la connexion Supabase de l'hôtel. Ouvrez config.js et renseignez l'URL du projet et la clé.",err_login:"E-mail ou mot de passe incorrect.",
  tab_controls:"Réglages",tab_stats:"Statistiques",
  res_title:"Réservations",res_sub:"Les changements sont enregistrés immédiatement et apparaissent sur le site en quelques secondes.",res_on:"Accepter les demandes de réservation en ligne",res_on_hint:"Si désactivé, « Réserver » affiche un message « appelez-nous » à la place du formulaire.",
@@ -235,7 +263,7 @@ fr:{admin:"ADMINISTRATION",view_site:"Voir le site",sign_out:"Se déconnecter",s
  nodata_msg:"Pas encore de données pour cette période. Si le site est connecté depuis un moment et que vous ne voyez rien, vérifiez que vous êtes connecté avec l'e-mail administrateur.",
  direct:"Direct / inconnu",phone:"Téléphone",tablet:"Tablette",computer:"Ordinateur",l_en:"Anglais",l_fr:"Français",l_es:"Espagnol",l_ar:"Arabe",
  s_about:"L'hôtel",s_rooms:"Chambres",s_amenities:"Services",s_dining:"Restaurant",s_gallery:"Galerie",s_location:"Accès",s_contact:"Contact"},
-ar:{admin:"لوحة الإدارة",view_site:"عرض الموقع",sign_out:"تسجيل الخروج",sign_in:"تسجيل الدخول",sign_in_sub:"يمكن لمالك الفندق فقط تسجيل الدخول هنا.",email:"البريد الإلكتروني",password:"كلمة المرور",
+ar:{"tab_photos":"الصور","ph_title":"الصور","ph_import_title":"استلام صور الموقع","ph_import_text":"مرة واحدة فقط: ينسخ هذا قائمة الصور الموجودة حالياً على الموقع إلى لوحة الإدارة، لتتمكن من حذف الصور وإعادة ترتيبها وإضافة صور جديدة بنفسك. لا يتغير شيء على الموقع عند الضغط.","ph_import_btn":"استيراد الصور الحالية","ph_importing":"جارٍ الاستيراد…","ph_imported":"تم. يمكنك الآن إدارة الصور.","ph_gallery":"معرض الصور","ph_dining":"المقهى والمطعم","ph_hint":"أول صورة للغرفة هي صورة الغلاف على بطاقتها. استخدم ◀ ▶ لتغيير الترتيب. تُعرض الصور كاملة دون أي اقتصاص.","ph_add":"إضافة صور","ph_cover":"الغلاف","ph_photos":"صور","ph_empty":"لا توجد صور هنا بعد.","ph_del_confirm":"هل تريد حذف هذه الصورة من الموقع؟ لا يمكن التراجع عن ذلك.","ph_deleted":"تم حذف الصورة","ph_uploading":"جارٍ الرفع {a} من {b}…","ph_uploaded":"تمت إضافة {n} صورة","ph_err_upload":"تعذّرت إضافة الصورة ({n}). تحقق من الصورة وأعد المحاولة.","ph_err_save":"تعذّر الحفظ ({n}).","ph_err_type":"يمكن إضافة صور JPG أو PNG أو WebP فقط.","ph_moved":"تم حفظ الترتيب","ph_earlier":"تقديم","ph_later":"تأخير","ph_delete":"حذف","ph_need_setup":"لم يتم إعداد مدير الصور في Supabase بعد (الجدول site_photos غير موجود). شغّل الملف supabase/photos.sql في محرر SQL.","ph_view":"تظهر الصور على الموقع خلال ثوانٍ.",admin:"لوحة الإدارة",view_site:"عرض الموقع",sign_out:"تسجيل الخروج",sign_in:"تسجيل الدخول",sign_in_sub:"يمكن لمالك الفندق فقط تسجيل الدخول هنا.",email:"البريد الإلكتروني",password:"كلمة المرور",
  nocfg_title:"غير متصل بعد",nocfg_text:"تحتاج لوحة الإدارة إلى اتصال الفندق بـ Supabase. افتح الملف config.js وأدخل رابط المشروع والمفتاح.",err_login:"البريد الإلكتروني أو كلمة المرور غير صحيحة.",
  tab_controls:"الإعدادات",tab_stats:"الإحصائيات",
  res_title:"الحجوزات",res_sub:"تُحفظ التغييرات فوراً وتظهر على الموقع خلال ثوانٍ.",res_on:"قبول طلبات الحجز عبر الإنترنت",res_on_hint:"عند الإيقاف، يعرض زر «احجز الآن» رسالة «يرجى الاتصال بنا» بدل النموذج.",
@@ -490,13 +518,109 @@ $("csvBtn").addEventListener("click", () => {
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + csv], {type:"text/csv;charset=utf-8"})); a.download = "miramar-statistics-" + new Date().toISOString().slice(0,10) + ".csv"; document.body.appendChild(a); a.click(); a.remove();
 });
 
+/* ======================= photos ======================= */
+const BUCKET = "site-images";
+const BUILTIN = {"gallery": ["images/gallery-1.jpg", "images/gallery-2.jpg", "images/gallery-3.jpg", "images/gallery-4.jpg", "images/gallery-5.jpg", "images/gallery-6.jpg", "images/gallery-7.jpg", "images/gallery-8.jpg", "images/room-double-sea.jpg", "images/room-double-2.jpg", "images/room-double-3.jpg", "images/room-double-4.jpg", "images/room-double-5.jpg", "images/room-double-6.jpg", "images/room-twin-sea.jpg", "images/room-twin-sea-2.jpg", "images/room-twin-city.jpg", "images/room-twin-city-2.jpg", "images/room-twin-city-3.jpg", "images/room-triple-sea.jpg", "images/room-triple-sea-2.jpg", "images/room-triple-city.jpg", "images/room-triple-city-2.jpg", "images/gallery-9.jpg", "images/gallery-10.jpg", "images/gallery-11.jpg", "images/gallery-12.jpg", "images/gallery-13.jpg", "images/gallery-14.jpg", "images/gallery-15.jpg", "images/gallery-17.jpg", "images/gallery-18.jpg", "images/gallery-19.jpg", "images/gallery-20.jpg", "images/gallery-21.jpg", "images/gallery-22.jpg"], "dining": ["images/restaurant.jpg", "images/restaurant-2.jpg", "images/restaurant-3.jpg", "images/restaurant-4.jpg", "images/restaurant-5.jpg", "images/restaurant-6.jpg", "images/restaurant-7.jpg", "images/restaurant-8.jpg"], "r1": ["images/room-double-sea.jpg", "images/room-double-2.jpg", "images/room-double-3.jpg", "images/room-double-4.jpg", "images/room-double-5.jpg", "images/room-double-6.jpg"], "r2": ["images/room-twin-sea.jpg", "images/room-twin-sea-2.jpg", "images/room-twin-sea-3.jpg"], "r3": ["images/room-twin-city.jpg", "images/room-twin-city-2.jpg", "images/room-twin-city-3.jpg"], "r4": ["images/room-triple-sea.jpg", "images/room-triple-sea-2.jpg", "images/room-triple-sea-3.jpg"], "r5": ["images/room-triple-city.jpg", "images/room-triple-city-2.jpg"]};
+const PH_SECTIONS = ["gallery","dining","r1","r2","r3","r4","r5"];
+const phTitle = k => k === "gallery" ? t("ph_gallery") : k === "dining" ? t("ph_dining") : t("room_" + k);
+const photoSrc = p => /^images\//.test(p) ? p : SB.url + "/storage/v1/object/public/" + BUCKET + "/" + p;
+let PHOTOS = [], PH_READY = false, PH_BUSY = false;
+async function loadPhotos(){
+  const r = await api("/rest/v1/site_photos?select=id,section,path,sort&order=sort.asc,id.asc");
+  if (r.status === 404 || r.status === 400) { PH_READY = false; return false; }
+  if (!r.ok) throw new Error(t("err_read", {n:r.status}));
+  PHOTOS = await r.json(); PH_READY = true; return true;
+}
+const phOf = k => PHOTOS.filter(x => x.section === k).sort((a,b) => (a.sort - b.sort) || (a.id - b.id));
+async function renderPhotos(){
+  const body = $("ph-body"); let ok = false;
+  try { ok = await loadPhotos(); } catch(e){ body.innerHTML = `<div class="msg err">${esc(e.message)}</div>`; return; }
+  if (!ok) { $("ph-import").classList.add("hide"); body.innerHTML = `<div class="msg err">${esc(t("ph_need_setup"))}</div>`; return; }
+  const managed = SET.photos_managed === true;
+  $("ph-import").classList.toggle("hide", managed);
+  if (!managed) { body.innerHTML = ""; return; }
+  drawPhotos();
+}
+function drawPhotos(){
+  const body = $("ph-body");
+  body.innerHTML = `<p class="sub" style="margin:0 0 12px">${esc(t("ph_hint"))} ${esc(t("ph_view"))}</p>` + PH_SECTIONS.map(k => {
+    const list = phOf(k);
+    const cells = list.map((x,i) => `<div class="ph" data-id="${x.id}"><img src="${esc(photoSrc(x.path))}" alt="" loading="lazy"><span class="n ${i === 0 && k[0] === "r" ? "cover" : ""}">${i === 0 && k[0] === "r" ? esc(t("ph_cover")) : (i + 1)}</span><div class="bar"><button type="button" data-a="left" title="${esc(t("ph_earlier"))}" ${i === 0 ? "disabled" : ""}>◀</button><button type="button" class="del" data-a="del" title="${esc(t("ph_delete"))}">✕</button><button type="button" data-a="right" title="${esc(t("ph_later"))}" ${i === list.length - 1 ? "disabled" : ""}>▶</button></div></div>`).join("");
+    return `<section class="card" data-sec="${k}"><div class="ph-head"><div><h2>${esc(phTitle(k))}</h2><span class="ph-count">${list.length} ${esc(t("ph_photos"))}</span></div><label class="btn upl">${esc(t("ph_add"))}<input type="file" accept="image/jpeg,image/png,image/webp" multiple></label></div><div class="prog"><i></i></div>${list.length ? `<div class="ph-grid">${cells}</div>` : `<p class="empty">${esc(t("ph_empty"))}</p>`}</section>`;
+  }).join("");
+}
+$("ph-body").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-a]"); if (!b || PH_BUSY) return;
+  const cell = b.closest(".ph"), sec = b.closest("[data-sec]").dataset.sec, id = +cell.dataset.id, a = b.dataset.a;
+  const list = phOf(sec), i = list.findIndex(x => x.id === id); if (i < 0) return;
+  PH_BUSY = true; cell.classList.add("busy");
+  try {
+    if (a === "del") {
+      if (!confirm(t("ph_del_confirm"))) { cell.classList.remove("busy"); PH_BUSY = false; return; }
+      const r = await api("/rest/v1/site_photos?id=eq." + id, {method:"DELETE"}); if (!r.ok) throw new Error(t("ph_err_save", {n:r.status}));
+      if (!/^images\//.test(list[i].path)) await api("/storage/v1/object/" + BUCKET + "/" + list[i].path, {method:"DELETE"}).catch(() => {});
+      PHOTOS = PHOTOS.filter(x => x.id !== id); toast(t("ph_deleted"));
+    } else {
+      const j = a === "left" ? i - 1 : i + 1; if (j < 0 || j >= list.length) { cell.classList.remove("busy"); PH_BUSY = false; return; }
+      const arr = list.slice(); [arr[i], arr[j]] = [arr[j], arr[i]];
+      const rows = arr.map((x,n) => ({id:x.id, section:x.section, path:x.path, sort:n}));
+      const r = await api("/rest/v1/site_photos?on_conflict=id", {method:"POST", headers:{"Content-Type":"application/json", Prefer:"resolution=merge-duplicates,return=minimal"}, body:JSON.stringify(rows)});
+      if (!r.ok) throw new Error(t("ph_err_save", {n:r.status}));
+      rows.forEach(x => { const p = PHOTOS.find(y => y.id === x.id); if (p) p.sort = x.sort; }); toast(t("ph_moved"));
+    }
+  } catch(ex){ toast(ex.message, "err"); }
+  PH_BUSY = false; drawPhotos();
+});
+/* resize in the browser (the photo is NOT cropped; only reduced to at most 1600 px on its long side) */
+async function resizeToJpeg(file){
+  let bmp;
+  try { bmp = await createImageBitmap(file, {imageOrientation:"from-image"}); }
+  catch(e){ bmp = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = URL.createObjectURL(file); }); }
+  const w0 = bmp.width || bmp.naturalWidth, h0 = bmp.height || bmp.naturalHeight, k = Math.min(1, 1600 / Math.max(w0, h0));
+  const c = document.createElement("canvas"); c.width = Math.round(w0 * k); c.height = Math.round(h0 * k);
+  const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+  return await new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error("encode")), "image/jpeg", 0.86));
+}
+$("ph-body").addEventListener("change", async e => {
+  const inp = e.target; if (!inp.matches('input[type="file"]')) return;
+  const card = inp.closest("[data-sec]"), sec = card.dataset.sec, files = [...inp.files]; inp.value = ""; if (!files.length || PH_BUSY) return;
+  const bad = files.filter(f => !/^image\/(jpeg|png|webp)$/.test(f.type)); if (bad.length) { toast(t("ph_err_type"), "err"); return; }
+  PH_BUSY = true; const prog = card.querySelector(".prog"), bar = prog.firstElementChild; prog.style.display = "block"; let added = 0;
+  try {
+    for (let n = 0; n < files.length; n++) {
+      toast(t("ph_uploading", {a:n + 1, b:files.length})); bar.style.width = Math.round(n * 100 / files.length) + "%";
+      const blob = await resizeToJpeg(files[n]);
+      const path = sec + "/" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + ".jpg";
+      let r = await api("/storage/v1/object/" + BUCKET + "/" + path, {method:"POST", headers:{"Content-Type":"image/jpeg"}, body:blob});
+      if (!r.ok) throw new Error(t("ph_err_upload", {n:r.status}));
+      const sort = phOf(sec).reduce((m, x) => Math.max(m, x.sort), -1) + 1;
+      r = await api("/rest/v1/site_photos", {method:"POST", headers:{"Content-Type":"application/json", Prefer:"return=representation"}, body:JSON.stringify({section:sec, path, sort})});
+      if (!r.ok) { await api("/storage/v1/object/" + BUCKET + "/" + path, {method:"DELETE"}).catch(() => {}); throw new Error(t("ph_err_save", {n:r.status})); }
+      const row = (await r.json())[0]; PHOTOS.push(row); added++;
+    }
+    bar.style.width = "100%"; toast(t("ph_uploaded", {n:added}));
+  } catch(ex){ toast(ex.message, "err"); }
+  PH_BUSY = false; drawPhotos();
+});
+$("ph-import-btn").addEventListener("click", async () => {
+  const btn = $("ph-import-btn"); btn.disabled = true; btn.textContent = t("ph_importing");
+  try {
+    if (PHOTOS.length) { const r0 = await api("/rest/v1/site_photos?id=gt.0", {method:"DELETE"}); if (!r0.ok) throw new Error(t("ph_err_save", {n:r0.status})); }
+    const rows = []; PH_SECTIONS.forEach(k => (BUILTIN[k] || []).forEach((p, n) => rows.push({section:k, path:p, sort:n})));
+    const r = await api("/rest/v1/site_photos", {method:"POST", headers:{"Content-Type":"application/json", Prefer:"return=minimal"}, body:JSON.stringify(rows)});
+    if (!r.ok) throw new Error(t("ph_err_save", {n:r.status}));
+    await setSetting("photos_managed", true); toast(t("ph_imported")); await renderPhotos();
+  } catch(ex){ toast(ex.message, "err"); }
+  btn.disabled = false; btn.textContent = t("ph_import_btn");
+});
+
 /* ======================= screens + language ======================= */
 function applyLang(){
   document.documentElement.lang = LANG; document.documentElement.dir = LANG === "ar" ? "rtl" : "ltr";
   document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
   document.querySelectorAll("#langsw button").forEach(b => b.classList.toggle("on", b.dataset.l === LANG));
   document.title = t("admin") + " — Hôtel Miramar";
-  if (!$("app").classList.contains("hide")) { renderControls(); if (DATA) renderStatsFromData(); }
+  if (!$("app").classList.contains("hide")) { renderControls(); if (DATA) renderStatsFromData(); if (PH_READY && SET.photos_managed === true) drawPhotos(); }
 }
 document.querySelectorAll("#langsw button").forEach(b => b.addEventListener("click", () => { LANG = b.dataset.l; try { localStorage.setItem("mz_admin_lang", LANG); } catch(e){} applyLang(); }));
 function show(id){ ["nocfg","login","app"].forEach(x => $(x).classList.toggle("hide", x !== id)); $("hbtns").classList.toggle("hide", id !== "app"); }
@@ -506,8 +630,9 @@ async function enter(){
 }
 document.querySelectorAll(".tab").forEach(tb => tb.addEventListener("click", () => {
   document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === tb));
-  $("tab-controls").classList.toggle("hide", tb.dataset.tab !== "controls"); $("tab-stats").classList.toggle("hide", tb.dataset.tab !== "stats");
+  $("tab-controls").classList.toggle("hide", tb.dataset.tab !== "controls"); $("tab-stats").classList.toggle("hide", tb.dataset.tab !== "stats"); $("tab-photos").classList.toggle("hide", tb.dataset.tab !== "photos");
   if (tb.dataset.tab === "stats") renderStats();
+  if (tb.dataset.tab === "photos") renderPhotos();
 }));
 $("logout").addEventListener("click", () => { saveSess(null); DATA = null; show("login"); });
 $("loginForm").addEventListener("submit", async e => {
