@@ -585,9 +585,12 @@ $("ph-body").addEventListener("click", async e => {
     } else {
       const j = a === "left" ? i - 1 : i + 1; if (j < 0 || j >= list.length) { cell.classList.remove("busy"); PH_BUSY = false; return; }
       const arr = list.slice(); [arr[i], arr[j]] = [arr[j], arr[i]];
-      const rows = arr.map((x,n) => ({id:x.id, section:x.section, path:x.path, sort:n}));
-      const r = await api("/rest/v1/site_photos?on_conflict=id", {method:"POST", headers:{"Content-Type":"application/json", Prefer:"resolution=merge-duplicates,return=minimal"}, body:JSON.stringify(rows)});
-      if (!r.ok) throw new Error(t("ph_err_save", {n:r.status}));
+      const rows = arr.map((x,n) => ({id:x.id, sort:n}));
+      for (const x of rows) {       // only the photos whose position changed; the id column is never sent (the database locks it)
+        const cur = list.find(y => y.id === x.id); if (cur.sort === x.sort) continue;
+        const r = await api("/rest/v1/site_photos?id=eq." + x.id, {method:"PATCH", headers:{"Content-Type":"application/json", Prefer:"return=minimal"}, body:JSON.stringify({sort:x.sort})});
+        if (!r.ok) throw new Error(t("ph_err_save", {n:r.status}));
+      }
       rows.forEach(x => { const p = PHOTOS.find(y => y.id === x.id); if (p) p.sort = x.sort; }); toast(t("ph_moved"));
     }
   } catch(ex){ toast(ex.message, "err"); }
