@@ -525,6 +525,7 @@
     .mbar .m-call svg{width:18px;height:18px;stroke:#fff;fill:none;stroke-width:1.8}
     .mbar .m-book{background:var(--gold);color:var(--ink)}
   }
+  .room-img{background:var(--img) center/cover,#dfe7ec}
 </style>
 </head>
 <body>
@@ -1058,6 +1059,7 @@ function setLang(l){
   try { localStorage.setItem("miramar_lang", l); } catch(e){}
   if (typeof renderRooms==="function" && document.getElementById("rv").classList.contains("open")) renderRooms();
   if (typeof updateBanner === "function") updateBanner();
+  if (typeof fillRoomCards === "function") fillRoomCards();
 }
 document.querySelectorAll(".lang button").forEach(b => b.addEventListener("click", () => setLang(b.dataset.lang)));
 
@@ -1081,6 +1083,15 @@ const today = new Date(), tomorrow = new Date(Date.now()+864e5);
 });
 
 /* ============ Reservation request → hotel email ============ */
+/* ---- room texts: built-in rooms use the translation table, rooms managed from the admin page use their own text ---- */
+const rowTxt = (row, f) => row[f + "_" + lang] || row[f + "_en"] || "";
+function sleepsText(n){
+  if (n === 2) return T[lang].sleeps2; if (n === 3) return T[lang].sleeps3;
+  return ({en:"Sleeps " + n, fr:n + (n > 1 ? " personnes" : " personne"), es:n + (n > 1 ? " personas" : " persona"), ar:(n === 1 ? "لشخص واحد" : n <= 10 ? "لـ " + n + " أشخاص" : "لـ " + n + " شخصاً")})[lang];
+}
+const roomLabel = r => r.row ? rowTxt(r.row, "name") : T[lang][r.k + "_name"];
+const roomBeds = r => r.row ? rowTxt(r.row, "beds") : T[lang][r.bedsK];
+const roomSleeps = r => r.row ? sleepsText(r.row.capacity) : T[lang][r.max === 3 ? "sleeps3" : "sleeps2"];
 var BLOCKS = [];
 /* a stay uses the nights from check-in up to (not including) check-out; a block covers date_from..date_to (nights) */
 function isBlocked(room, ci, co){ return !!(ci && co) && BLOCKS.some(b => b.room === room && ci <= b.date_to && co > b.date_from); }
@@ -1105,7 +1116,7 @@ function renderRooms(){
   const d=T[lang], g=+$("rv-guests").value, ci=$("rv-in").value, co=$("rv-out").value;
   if (selRoom && (ROOMS.find(r=>r.k===selRoom).max < g || isBlocked(selRoom, ci, co))) selRoom = null;
   $("rv-rooms").innerHTML = ROOMS.filter(r => !r.hidden).map(r => `<div class="rv-room ${(r.max<g||isBlocked(r.k,ci,co))?'off':''} ${selRoom===r.k?'sel':''}" data-k="${r.k}">
-     <i style="background-image:${r.img}"></i><div><b>${d[r.k+"_name"]}</b><small>${isBlocked(r.k,ci,co) ? d.unavail : d[r.bedsK]+" · "+d[r.max===3?"sleeps3":"sleeps2"]}</small></div><span class="tick"></span></div>`).join("");
+     <i style="background-image:${r.img}"></i><div><b>${roomLabel(r)}</b><small>${isBlocked(r.k,ci,co) ? d.unavail : roomBeds(r)+" · "+roomSleeps(r)}</small></div><span class="tick"></span></div>`).join("");
   $("rv-rooms").querySelectorAll(".rv-room").forEach(el => el.onclick = () => { selRoom = el.dataset.k; renderRooms(); $("rv-err1").className="rv-msg"; });
   const n=nights(); $("rv-nights").textContent = n>0 ? n+" "+(n>1?d.nights:d.night) : "";
 }
@@ -1143,7 +1154,7 @@ $("rv-next").onclick = () => {
   if (!selRoom) return err("rv-err1", d.e_room);
   if (isBlocked(selRoom, $("rv-in").value, $("rv-out").value)) return err("rv-err1", d.e_blocked);
   const r=ROOMS.find(x=>x.k===selRoom);
-  $("rv-sum").innerHTML = `<span>${d.checkin}: <b>${$("rv-in").value}</b></span><span>${d.checkout}: <b>${$("rv-out").value}</b></span><span>${d.guests}: <b>${$("rv-guests").value}</b></span><span><b>${d[r.k+"_name"]}</b></span>`;
+  $("rv-sum").innerHTML = `<span>${d.checkin}: <b>${$("rv-in").value}</b></span><span>${d.checkout}: <b>${$("rv-out").value}</b></span><span>${d.guests}: <b>${$("rv-guests").value}</b></span><span><b>${roomLabel(r)}</b></span>`;
   step(2); setTimeout(()=>$("rv-name").focus(),50);
 };
 $("rv-back").onclick = () => step(1);
@@ -1273,6 +1284,42 @@ function applySettings(){
   if (selRoom && ROOMS.find(r => r.k === selRoom && r.hidden)) selRoom = null;
   updateBanner();
 }
+/* ===== Rooms managed from the admin page (only when rooms_managed AND photos_managed are on) ===== */
+let ROOMS_SIG = "";
+function wireBook(a){
+  a.addEventListener("click", e => { e.preventDefault(); $("menu").classList.remove("open"); openRv({room:a.dataset.room}); });
+  a.addEventListener("click", () => { if (typeof track === "function") track("book_click", {room:a.dataset.room || null}); });
+}
+function syncGuestOptions(){
+  const max = Math.max(3, ...ROOMS.map(r => r.max || 0));
+  ["bb-guests","rv-guests"].forEach(id => { const el = $(id), v = el.value; el.innerHTML = Array.from({length:max}, (_, i) => "<option>" + (i + 1) + "</option>").join(""); el.value = (v && +v <= max) ? v : "2"; });
+}
+function fillRoomCards(){
+  const cards = document.querySelectorAll(".room"), d = T[lang];
+  ROOMS.forEach((r, i) => {
+    if (!r.row || !cards[i]) return; const c = cards[i], v = r.row.view, vt = v === "sea" ? d.sea : v === "city" ? d.city : "";
+    c.querySelector("h3").textContent = roomLabel(r);
+    const tag = c.querySelector(".tag"); tag.textContent = vt; tag.style.display = vt ? "" : "none";
+    const ul = c.querySelector("ul"); ul.innerHTML = ""; [roomBeds(r), roomSleeps(r), vt].filter(Boolean).forEach(x => { const li = document.createElement("li"); li.textContent = x; ul.appendChild(li); });
+    c.querySelector("p").textContent = rowTxt(r.row, "desc");
+    const o = document.querySelector('#bb-room option[value="' + r.k + '"]'); if (o) o.textContent = roomLabel(r);
+    const b = c.querySelector(".js-book"); if (b) b.textContent = d.book;
+  });
+}
+function buildRoomCards(rows){
+  if (!rows || !rows.length) return false; const sig = JSON.stringify(rows); if (sig === ROOMS_SIG) return false; ROOMS_SIG = sig;
+  rows = rows.slice().sort((a, b) => (a.sort - b.sort) || (a.id - b.id));
+  const wrap = document.querySelector(".rooms"), sel = $("bb-room"), keep = sel.value; wrap.innerHTML = ""; sel.innerHTML = ""; ROOMS.length = 0;
+  rows.forEach(row => {
+    ROOMS.push({k:row.key, en:row.name_en, max:row.capacity, row, img:"none"});
+    const card = document.createElement("article"); card.className = "room reveal in";
+    card.innerHTML = '<div class="room-img ' + (row.view === "sea" || row.view === "city" ? row.view : "") + '" style="--img:none" data-photos=""><span class="tag"></span></div><div class="room-body"><h3></h3><ul></ul><p></p><a href="#" class="btn btn-primary js-book" data-i18n="book"></a></div>';
+    const a = card.querySelector(".js-book"); a.dataset.room = row.key; wireBook(a); wrap.appendChild(card);
+    const o = document.createElement("option"); o.value = row.key; sel.appendChild(o);
+  });
+  if (ROOMS.some(r => r.k === keep)) sel.value = keep;
+  syncGuestOptions(); fillRoomCards(); return true;
+}
 /* ===== Photos managed from the admin page (only when the owner has switched it on: setting photos_managed) ===== */
 const safeUrl = u => String(u).replace(/[^A-Za-z0-9_\-.\/:%]/g, "");
 const photoUrl = p => safeUrl(/^images\//.test(p) ? p : SB.url + "/storage/v1/object/public/site-images/" + p);
@@ -1303,13 +1350,17 @@ async function loadBlocks(){
 }
 async function loadSettings(){
   if (!sbOn) return;
-  try { const c = localStorage.getItem("mz_settings"); if (c) { SET = JSON.parse(c); applySettings(); const pc = localStorage.getItem("mz_photos"); if (pc) usePhotos(JSON.parse(pc)); const bc = localStorage.getItem("mz_blocks"); if (bc) BLOCKS = JSON.parse(bc); } } catch(e){}
+  try { const c = localStorage.getItem("mz_settings"); if (c) { SET = JSON.parse(c); applySettings(); const rc = localStorage.getItem("mz_rooms"); if (rc && SET.rooms_managed === true && SET.photos_managed === true && buildRoomCards(JSON.parse(rc))) { PH_SIG = ""; applySettings(); } const pc = localStorage.getItem("mz_photos"); if (pc) usePhotos(JSON.parse(pc)); const bc = localStorage.getItem("mz_blocks"); if (bc) BLOCKS = JSON.parse(bc); } } catch(e){}
   try {
     const r = await fetch(SB.url + "/rest/v1/site_settings?select=key,value", {headers:Object.assign({apikey:SB.key}, sbAuth())});
     if (!r.ok) return;
     const rows = await r.json(), o = {}; rows.forEach(x => o[x.key] = x.value);
     SET = o; try { localStorage.setItem("mz_settings", JSON.stringify(o)); } catch(e){}
     applySettings();
+    if (SET.rooms_managed === true && SET.photos_managed === true) {
+      const rr = await fetch(SB.url + "/rest/v1/site_rooms?select=*&order=sort.asc,id.asc", {headers:Object.assign({apikey:SB.key}, sbAuth())});
+      if (rr.ok) { const rrows = await rr.json(); try { localStorage.setItem("mz_rooms", JSON.stringify(rrows)); } catch(e){} if (buildRoomCards(rrows)) { PH_SIG = ""; applySettings(); } }
+    } else { try { localStorage.removeItem("mz_rooms"); } catch(e){} }
     if (SET.photos_managed === true) {
       const pr = await fetch(SB.url + "/rest/v1/site_photos?select=id,section,path,sort&order=sort.asc,id.asc", {headers:Object.assign({apikey:SB.key}, sbAuth())});
       if (pr.ok) { const prow = await pr.json(); try { localStorage.setItem("mz_photos", JSON.stringify(prow)); } catch(e){} usePhotos(prow); }

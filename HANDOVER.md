@@ -85,3 +85,11 @@ English, French, Spanish and Arabic (Arabic switches the page to right-to-left).
 - Backup: Controls tab > "Download a backup" (settings, photo lists, blocked dates as JSON; photo files stay in storage) and "Restore from a backup file" (validated, asks first).
 - Help tab: 7-topic guide in EN/FR/AR (`HELP` object in admin.html). "Last change saved" line on the Controls tab.
 - Not done yet: two login roles (owner/reception), photo captions, two-step sign-in.
+
+## Rooms manager (added Dec 2026): admin > Rooms ("Add a room" button, rename categories, edit, reorder, delete)
+- `supabase/rooms.sql` (run once in hotel-miramar, after setup/photos/protect): table `site_rooms` (key r1..r999, names/descriptions/beds in en/fr/es/ar, capacity 1-8, view sea|city|none, sort) and relaxes the old "only r1..r5" checks on `site_photos.section` and `room_blocks.room` so new rooms (r6, r7, ...) can have photos and blocked dates.
+- First use: Admin > Rooms > "Import the current rooms" (needs the photos imported first). It copies the 5 built-in rooms (texts taken from the `T` translation table, saved in `BUILTIN_ROOMS` in admin.html) and sets `rooms_managed = true`. The "16 m²" chip of the original Twin City card is not kept.
+- When `rooms_managed` AND `photos_managed` are true, index.html rebuilds the room cards, the quick-booking room list and the guest lists (up to the largest capacity) from `site_rooms` (`buildRoomCards()`), then applies photos by room key. Otherwise the built-in HTML cards stay (nothing changes).
+- Room text per language falls back to English when empty. Bed types come from a preset list (`BEDS` in admin.html) with 4 languages each.
+- Deleting a room also deletes its photos (rows + storage files) and its blocked dates. Hide/show per room still uses the setting `room_<key>`. Statistics use the room key, names come from `site_rooms`.
+- Cache: the website keeps the last rooms in localStorage `mz_rooms`. Backup/restore now include `rooms`.
