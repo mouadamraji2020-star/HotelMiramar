@@ -37,7 +37,7 @@ English, French, Spanish and Arabic (Arabic switches the page to right-to-left).
 - `bookingEmail` (FormSubmit fallback only): where reservation requests are SENT. TEMPORARILY set to a test address while testing. BEFORE GO-LIVE set it back to hotelmiramartanger@gmail.com and activate FormSubmit for that address.
 
 ## Facts used on the site (from the hotel's Expedia / Hotels.com listings, to be confirmed by the owner)
-- Check-in 15:00–20:00, check-out until 12:00. Breakfast 07:00–11:00 is NOT included in the room rate (owner confirmed; to confirm: is it served and what does it cost?).
+- Check-in 15:00–20:00, check-out until 12:00. Breakfast 08:00–11:00 is NOT included in the room rate (owner confirmed; to confirm: is it served and what does it cost?).
 - Free WiFi, restaurant, 24h reception, A/C, laundry, room service, 24h security. No on-site parking, no pets, no alcohol served.
 - Distances: Tanja Marina Bay 20 m, Tangier Beach: shown as "In front of the hotel" (owner wants this wording, not a distance), restaurants & cafés next door, Ibn Battouta Mall 100 m (owner confirmed), city port 0.7 km, Tanger City Mall 1 km, Grand Socco/Medina 1.3 km, Kasbah Museum 1.5 km, Cap Malabata 3 km, airport 11 km (from the owner's hotel description, read as "distance, then place").
 - From the owner's hotel description: café-restaurant, 24h reception, one of the best-rated hotels for couples and families, panoramic view over the beach and marina. All rooms: A/C, flat-screen satellite TV, WiFi, minibar; laundry and room service; some rooms sea view, some city view. (The description also says "terrasse", but the owner said there is NO terrace, so it stays removed.)
