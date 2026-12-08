@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr">
+<html lang="en" dir="ltr" translate="no">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
+<meta name="google" content="notranslate">
 <title>Admin — Hôtel Miramar</title>
 <style>
   :root{--ink:#0b1b27;--teal:#0e7490;--teal-d:#0a5a70;--teal-l:#e3f3f7;--mist:#eef3f6;--line:#dbe4ea;--muted:#66707a;--ok:#1f9d55;--bad:#c0392b;--gold:#e0a458;--navy2:#173a52}
@@ -49,6 +50,20 @@
   .toast.err{background:#fdecea;color:#8a2f13;border-color:#f3c3ba}
   .toast.err::before{content:"!";background:var(--bad)}
   .toast.show{opacity:1;transform:translate(-50%,0)}
+  /* ---------- confirm dialog ---------- */
+  .dlg{position:fixed;inset:0;z-index:50;background:rgba(11,27,39,.55);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;padding:18px}
+  .dlg.open{display:flex}
+  .dlg-box{background:#fff;border-radius:20px;max-width:420px;width:100%;padding:22px;box-shadow:0 30px 80px rgba(0,0,0,.35);animation:dlgin .18s ease-out}
+  @keyframes dlgin{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+  .dlg-img{width:100%;aspect-ratio:16/9;border-radius:12px;background:#0c1116;margin-bottom:16px;overflow:hidden}
+  .dlg-img img{width:100%;height:100%;object-fit:contain;display:block}
+  .dlg-box h3{font-size:1.15rem;margin-bottom:6px}
+  .dlg-box p{color:var(--muted);font-size:.92rem;margin-bottom:18px}
+  .dlg-act{display:flex;gap:10px}
+  .dlg-act button{flex:1;border:0;border-radius:12px;padding:.85em 1em;font:700 .95rem inherit;cursor:pointer}
+  .dlg-act .no{background:var(--mist);color:var(--ink)}
+  .dlg-act .yes{background:var(--bad);color:#fff}
+  .dlg-act button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
   /* ---------- photos ---------- */
   .ph-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin:12px 0}
   .ph{position:relative;border-radius:12px;overflow:hidden;background:#0c1116;aspect-ratio:4/3;border:1px solid var(--line)}
@@ -211,13 +226,20 @@
     </div>
   </div>
 </main>
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-t">
+  <div class="dlg-box">
+    <div class="dlg-img hide" id="dlg-img"><img alt=""></div>
+    <h3 id="dlg-t"></h3><p id="dlg-p"></p>
+    <div class="dlg-act"><button type="button" class="no" id="dlg-no"></button><button type="button" class="yes" id="dlg-yes"></button></div>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 
 <script src="config.js"></script>
 <script>
 /* ======================= translations ======================= */
 const I18N = {
-en:{"tab_photos":"Photos","ph_title":"Photos","ph_import_title":"Take over the website photos","ph_import_text":"First time only: this copies the list of the photos that are on the website now into your admin page, so that you can delete, reorder and add photos yourself. Nothing changes on the website when you click.","ph_import_btn":"Import the current photos","ph_importing":"Importing…","ph_imported":"Done. You can now manage the photos.","ph_gallery":"Gallery","ph_dining":"Café-restaurant","ph_hint":"The first photo of a room is the cover photo on its card. Use ◀ ▶ to change the order. Photos are shown whole, never cropped.","ph_add":"Add photos","ph_cover":"Cover","ph_photos":"photos","ph_empty":"No photos here yet.","ph_del_confirm":"Delete this photo from the website? This cannot be undone.","ph_deleted":"Photo deleted","ph_uploading":"Uploading {a} of {b}…","ph_uploaded":"{n} photo(s) added","ph_err_upload":"Could not add the photo ({n}). Check the photo and try again.","ph_err_save":"Could not save ({n}).","ph_err_type":"Only JPG, PNG or WebP photos can be added.","ph_moved":"Order saved","ph_earlier":"Move earlier","ph_later":"Move later","ph_delete":"Delete","ph_need_setup":"The photo manager is not set up yet in Supabase (table site_photos is missing). Run the file supabase/photos.sql in the SQL Editor.","ph_view":"Photos live on the website within a few seconds.",admin:"ADMIN",view_site:"View site",sign_out:"Sign out",sign_in:"Sign in",sign_in_sub:"Only the hotel owner can sign in here.",email:"E-mail",password:"Password",
+en:{"ph_del_title":"Delete this photo?","ph_del_text":"It will disappear from the website. This cannot be undone.","cancel":"Cancel","tab_photos":"Photos","ph_title":"Photos","ph_import_title":"Take over the website photos","ph_import_text":"First time only: this copies the list of the photos that are on the website now into your admin page, so that you can delete, reorder and add photos yourself. Nothing changes on the website when you click.","ph_import_btn":"Import the current photos","ph_importing":"Importing…","ph_imported":"Done. You can now manage the photos.","ph_gallery":"Gallery","ph_dining":"Café-restaurant","ph_hint":"The first photo of a room is the cover photo on its card. Use ◀ ▶ to change the order. Photos are shown whole, never cropped.","ph_add":"Add photos","ph_cover":"Cover","ph_photos":"photos","ph_empty":"No photos here yet.","ph_del_confirm":"Delete this photo from the website? This cannot be undone.","ph_deleted":"Photo deleted","ph_uploading":"Uploading {a} of {b}…","ph_uploaded":"{n} photo(s) added","ph_err_upload":"Could not add the photo ({n}). Check the photo and try again.","ph_err_save":"Could not save ({n}).","ph_err_type":"Only JPG, PNG or WebP photos can be added.","ph_moved":"Order saved","ph_earlier":"Move earlier","ph_later":"Move later","ph_delete":"Delete","ph_need_setup":"The photo manager is not set up yet in Supabase (table site_photos is missing). Run the file supabase/photos.sql in the SQL Editor.","ph_view":"Photos live on the website within a few seconds.",admin:"ADMIN",view_site:"View site",sign_out:"Sign out",sign_in:"Sign in",sign_in_sub:"Only the hotel owner can sign in here.",email:"E-mail",password:"Password",
  nocfg_title:"Not connected yet",nocfg_text:"The admin page needs the hotel's Supabase connection. Open config.js and fill in the project URL and the key.",err_login:"Wrong e-mail or password.",
  tab_controls:"Controls",tab_stats:"Statistics",
  res_title:"Reservations",res_sub:"Changes are saved at once and appear on the website within seconds.",res_on:"Accept online reservation requests",res_on_hint:"When off, “Book now” shows a “please call us” message instead of the form.",
@@ -240,7 +262,7 @@ en:{"tab_photos":"Photos","ph_title":"Photos","ph_import_title":"Take over the w
  nodata_msg:"No data for this period yet. If the website has been connected for a while and you still see nothing, check that you signed in with the admin e-mail.",
  direct:"Direct / unknown",phone:"Phone",tablet:"Tablet",computer:"Computer",l_en:"English",l_fr:"French",l_es:"Spanish",l_ar:"Arabic",
  s_about:"The hotel",s_rooms:"Rooms",s_amenities:"Services",s_dining:"Restaurant",s_gallery:"Gallery",s_location:"Location",s_contact:"Contact"},
-fr:{"tab_photos":"Photos","ph_title":"Photos","ph_import_title":"Reprendre les photos du site","ph_import_text":"Une seule fois : cela copie la liste des photos actuellement sur le site dans cette page d'administration, pour que vous puissiez supprimer, réordonner et ajouter des photos vous-même. Rien ne change sur le site quand vous cliquez.","ph_import_btn":"Importer les photos actuelles","ph_importing":"Importation…","ph_imported":"Terminé. Vous pouvez maintenant gérer les photos.","ph_gallery":"Galerie","ph_dining":"Café-restaurant","ph_hint":"La première photo d'une chambre est la photo de couverture de sa carte. Utilisez ◀ ▶ pour changer l'ordre. Les photos sont affichées en entier, jamais recadrées.","ph_add":"Ajouter des photos","ph_cover":"Couverture","ph_photos":"photos","ph_empty":"Pas encore de photos ici.","ph_del_confirm":"Supprimer cette photo du site ? Cette action est irréversible.","ph_deleted":"Photo supprimée","ph_uploading":"Envoi {a} sur {b}…","ph_uploaded":"{n} photo(s) ajoutée(s)","ph_err_upload":"Impossible d'ajouter la photo ({n}). Vérifiez la photo et réessayez.","ph_err_save":"Enregistrement impossible ({n}).","ph_err_type":"Seules les photos JPG, PNG ou WebP peuvent être ajoutées.","ph_moved":"Ordre enregistré","ph_earlier":"Déplacer avant","ph_later":"Déplacer après","ph_delete":"Supprimer","ph_need_setup":"Le gestionnaire de photos n'est pas encore installé dans Supabase (table site_photos absente). Exécutez le fichier supabase/photos.sql dans l'éditeur SQL.","ph_view":"Les photos sont en ligne sur le site en quelques secondes.",admin:"ADMINISTRATION",view_site:"Voir le site",sign_out:"Se déconnecter",sign_in:"Se connecter",sign_in_sub:"Seul le propriétaire de l'hôtel peut se connecter ici.",email:"E-mail",password:"Mot de passe",
+fr:{"ph_del_title":"Supprimer cette photo ?","ph_del_text":"Elle disparaîtra du site. Cette action est irréversible.","cancel":"Annuler","tab_photos":"Photos","ph_title":"Photos","ph_import_title":"Reprendre les photos du site","ph_import_text":"Une seule fois : cela copie la liste des photos actuellement sur le site dans cette page d'administration, pour que vous puissiez supprimer, réordonner et ajouter des photos vous-même. Rien ne change sur le site quand vous cliquez.","ph_import_btn":"Importer les photos actuelles","ph_importing":"Importation…","ph_imported":"Terminé. Vous pouvez maintenant gérer les photos.","ph_gallery":"Galerie","ph_dining":"Café-restaurant","ph_hint":"La première photo d'une chambre est la photo de couverture de sa carte. Utilisez ◀ ▶ pour changer l'ordre. Les photos sont affichées en entier, jamais recadrées.","ph_add":"Ajouter des photos","ph_cover":"Couverture","ph_photos":"photos","ph_empty":"Pas encore de photos ici.","ph_del_confirm":"Supprimer cette photo du site ? Cette action est irréversible.","ph_deleted":"Photo supprimée","ph_uploading":"Envoi {a} sur {b}…","ph_uploaded":"{n} photo(s) ajoutée(s)","ph_err_upload":"Impossible d'ajouter la photo ({n}). Vérifiez la photo et réessayez.","ph_err_save":"Enregistrement impossible ({n}).","ph_err_type":"Seules les photos JPG, PNG ou WebP peuvent être ajoutées.","ph_moved":"Ordre enregistré","ph_earlier":"Déplacer avant","ph_later":"Déplacer après","ph_delete":"Supprimer","ph_need_setup":"Le gestionnaire de photos n'est pas encore installé dans Supabase (table site_photos absente). Exécutez le fichier supabase/photos.sql dans l'éditeur SQL.","ph_view":"Les photos sont en ligne sur le site en quelques secondes.",admin:"ADMINISTRATION",view_site:"Voir le site",sign_out:"Se déconnecter",sign_in:"Se connecter",sign_in_sub:"Seul le propriétaire de l'hôtel peut se connecter ici.",email:"E-mail",password:"Mot de passe",
  nocfg_title:"Pas encore connecté",nocfg_text:"La page d'administration a besoin de la connexion Supabase de l'hôtel. Ouvrez config.js et renseignez l'URL du projet et la clé.",err_login:"E-mail ou mot de passe incorrect.",
  tab_controls:"Réglages",tab_stats:"Statistiques",
  res_title:"Réservations",res_sub:"Les changements sont enregistrés immédiatement et apparaissent sur le site en quelques secondes.",res_on:"Accepter les demandes de réservation en ligne",res_on_hint:"Si désactivé, « Réserver » affiche un message « appelez-nous » à la place du formulaire.",
@@ -263,7 +285,7 @@ fr:{"tab_photos":"Photos","ph_title":"Photos","ph_import_title":"Reprendre les p
  nodata_msg:"Pas encore de données pour cette période. Si le site est connecté depuis un moment et que vous ne voyez rien, vérifiez que vous êtes connecté avec l'e-mail administrateur.",
  direct:"Direct / inconnu",phone:"Téléphone",tablet:"Tablette",computer:"Ordinateur",l_en:"Anglais",l_fr:"Français",l_es:"Espagnol",l_ar:"Arabe",
  s_about:"L'hôtel",s_rooms:"Chambres",s_amenities:"Services",s_dining:"Restaurant",s_gallery:"Galerie",s_location:"Accès",s_contact:"Contact"},
-ar:{"tab_photos":"الصور","ph_title":"الصور","ph_import_title":"استلام صور الموقع","ph_import_text":"مرة واحدة فقط: ينسخ هذا قائمة الصور الموجودة حالياً على الموقع إلى لوحة الإدارة، لتتمكن من حذف الصور وإعادة ترتيبها وإضافة صور جديدة بنفسك. لا يتغير شيء على الموقع عند الضغط.","ph_import_btn":"استيراد الصور الحالية","ph_importing":"جارٍ الاستيراد…","ph_imported":"تم. يمكنك الآن إدارة الصور.","ph_gallery":"معرض الصور","ph_dining":"المقهى والمطعم","ph_hint":"أول صورة للغرفة هي صورة الغلاف على بطاقتها. استخدم ◀ ▶ لتغيير الترتيب. تُعرض الصور كاملة دون أي اقتصاص.","ph_add":"إضافة صور","ph_cover":"الغلاف","ph_photos":"صور","ph_empty":"لا توجد صور هنا بعد.","ph_del_confirm":"هل تريد حذف هذه الصورة من الموقع؟ لا يمكن التراجع عن ذلك.","ph_deleted":"تم حذف الصورة","ph_uploading":"جارٍ الرفع {a} من {b}…","ph_uploaded":"تمت إضافة {n} صورة","ph_err_upload":"تعذّرت إضافة الصورة ({n}). تحقق من الصورة وأعد المحاولة.","ph_err_save":"تعذّر الحفظ ({n}).","ph_err_type":"يمكن إضافة صور JPG أو PNG أو WebP فقط.","ph_moved":"تم حفظ الترتيب","ph_earlier":"تقديم","ph_later":"تأخير","ph_delete":"حذف","ph_need_setup":"لم يتم إعداد مدير الصور في Supabase بعد (الجدول site_photos غير موجود). شغّل الملف supabase/photos.sql في محرر SQL.","ph_view":"تظهر الصور على الموقع خلال ثوانٍ.",admin:"لوحة الإدارة",view_site:"عرض الموقع",sign_out:"تسجيل الخروج",sign_in:"تسجيل الدخول",sign_in_sub:"يمكن لمالك الفندق فقط تسجيل الدخول هنا.",email:"البريد الإلكتروني",password:"كلمة المرور",
+ar:{"ph_del_title":"حذف هذه الصورة؟","ph_del_text":"ستختفي من الموقع. لا يمكن التراجع عن ذلك.","cancel":"إلغاء","tab_photos":"الصور","ph_title":"الصور","ph_import_title":"استلام صور الموقع","ph_import_text":"مرة واحدة فقط: ينسخ هذا قائمة الصور الموجودة حالياً على الموقع إلى لوحة الإدارة، لتتمكن من حذف الصور وإعادة ترتيبها وإضافة صور جديدة بنفسك. لا يتغير شيء على الموقع عند الضغط.","ph_import_btn":"استيراد الصور الحالية","ph_importing":"جارٍ الاستيراد…","ph_imported":"تم. يمكنك الآن إدارة الصور.","ph_gallery":"معرض الصور","ph_dining":"المقهى والمطعم","ph_hint":"أول صورة للغرفة هي صورة الغلاف على بطاقتها. استخدم ◀ ▶ لتغيير الترتيب. تُعرض الصور كاملة دون أي اقتصاص.","ph_add":"إضافة صور","ph_cover":"الغلاف","ph_photos":"صور","ph_empty":"لا توجد صور هنا بعد.","ph_del_confirm":"هل تريد حذف هذه الصورة من الموقع؟ لا يمكن التراجع عن ذلك.","ph_deleted":"تم حذف الصورة","ph_uploading":"جارٍ الرفع {a} من {b}…","ph_uploaded":"تمت إضافة {n} صورة","ph_err_upload":"تعذّرت إضافة الصورة ({n}). تحقق من الصورة وأعد المحاولة.","ph_err_save":"تعذّر الحفظ ({n}).","ph_err_type":"يمكن إضافة صور JPG أو PNG أو WebP فقط.","ph_moved":"تم حفظ الترتيب","ph_earlier":"تقديم","ph_later":"تأخير","ph_delete":"حذف","ph_need_setup":"لم يتم إعداد مدير الصور في Supabase بعد (الجدول site_photos غير موجود). شغّل الملف supabase/photos.sql في محرر SQL.","ph_view":"تظهر الصور على الموقع خلال ثوانٍ.",admin:"لوحة الإدارة",view_site:"عرض الموقع",sign_out:"تسجيل الخروج",sign_in:"تسجيل الدخول",sign_in_sub:"يمكن لمالك الفندق فقط تسجيل الدخول هنا.",email:"البريد الإلكتروني",password:"كلمة المرور",
  nocfg_title:"غير متصل بعد",nocfg_text:"تحتاج لوحة الإدارة إلى اتصال الفندق بـ Supabase. افتح الملف config.js وأدخل رابط المشروع والمفتاح.",err_login:"البريد الإلكتروني أو كلمة المرور غير صحيحة.",
  tab_controls:"الإعدادات",tab_stats:"الإحصائيات",
  res_title:"الحجوزات",res_sub:"تُحفظ التغييرات فوراً وتظهر على الموقع خلال ثوانٍ.",res_on:"قبول طلبات الحجز عبر الإنترنت",res_on_hint:"عند الإيقاف، يعرض زر «احجز الآن» رسالة «يرجى الاتصال بنا» بدل النموذج.",
@@ -556,7 +578,7 @@ $("ph-body").addEventListener("click", async e => {
   PH_BUSY = true; cell.classList.add("busy");
   try {
     if (a === "del") {
-      if (!confirm(t("ph_del_confirm"))) { cell.classList.remove("busy"); PH_BUSY = false; return; }
+      if (!await askConfirm({title:t("ph_del_title"), text:t("ph_del_text"), yes:t("ph_delete"), no:t("cancel"), img:photoSrc(list[i].path)})) { cell.classList.remove("busy"); PH_BUSY = false; return; }
       const r = await api("/rest/v1/site_photos?id=eq." + id, {method:"DELETE"}); if (!r.ok) throw new Error(t("ph_err_save", {n:r.status}));
       if (!/^images\//.test(list[i].path)) await api("/storage/v1/object/" + BUCKET + "/" + list[i].path, {method:"DELETE"}).catch(() => {});
       PHOTOS = PHOTOS.filter(x => x.id !== id); toast(t("ph_deleted"));
@@ -571,6 +593,20 @@ $("ph-body").addEventListener("click", async e => {
   } catch(ex){ toast(ex.message, "err"); }
   PH_BUSY = false; drawPhotos();
 });
+/* in-page confirmation box (instead of the browser's plain pop-up) */
+function askConfirm({title, text, yes, no, img}){
+  return new Promise(res => {
+    const d = $("dlg"), box = d.querySelector(".dlg-box"), pic = $("dlg-img");
+    $("dlg-t").textContent = title; $("dlg-p").textContent = text; $("dlg-yes").textContent = yes; $("dlg-no").textContent = no;
+    pic.classList.toggle("hide", !img); if (img) pic.querySelector("img").src = img;
+    const last = document.activeElement; d.classList.add("open"); $("dlg-no").focus();
+    const done = v => { d.classList.remove("open"); d.removeEventListener("click", onBg); document.removeEventListener("keydown", onKey); $("dlg-yes").onclick = $("dlg-no").onclick = null; if (last && last.focus) try { last.focus(); } catch(e){} res(v); };
+    const onBg = e => { if (e.target === d) done(false); };
+    const onKey = e => { if (e.key === "Escape") done(false); else if (e.key === "Tab") { const f = [$("dlg-no"), $("dlg-yes")], i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + 2) % 2].focus(); } };
+    $("dlg-yes").onclick = () => done(true); $("dlg-no").onclick = () => done(false);
+    d.addEventListener("click", onBg); document.addEventListener("keydown", onKey);
+  });
+}
 /* resize in the browser (the photo is NOT cropped; only reduced to at most 1600 px on its long side) */
 async function resizeToJpeg(file){
   let bmp;
