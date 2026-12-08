@@ -76,3 +76,12 @@ English, French, Spanish and Arabic (Arabic switches the page to right-to-left).
 - Deleting a built-in photo only removes it from the list (the file stays in the repo, harmless). Deleting an uploaded photo also deletes its file from storage.
 - Safety nets: the website caches the last photo list (localStorage `mz_photos`); if Supabase is unreachable it shows the cached or built-in photos.
 - Limits: Supabase free plan = 1 GB storage (about 5,000 photos of this size) and projects can pause after a week without any activity (visits count as activity).
+
+## Protections + polish (added Dec 2026)
+- `supabase/protect.sql` (run once in hotel-miramar SQL Editor): adds `site_photos.deleted_at` (30-day photo trash; the website's anon policy hides trashed photos) and table `room_blocks` (blocked dates per room, no personal data).
+- Without protect.sql everything still works: deleting a photo is permanent (admin shows a note) and blocked dates show "not set up".
+- Trash: delete = set `deleted_at`; Restore = clear it; "Delete forever" and photos older than 30 days are erased (row + storage file).
+- Blocked dates: admin tab "Availability". A block covers nights date_from..date_to; the booking form greys out a room if the stay (check-in .. check-out-1) overlaps (`isBlocked()` in index.html). The booking bar itself does not check dates, the pop-up does.
+- Backup: Controls tab > "Download a backup" (settings, photo lists, blocked dates as JSON; photo files stay in storage) and "Restore from a backup file" (validated, asks first).
+- Help tab: 7-topic guide in EN/FR/AR (`HELP` object in admin.html). "Last change saved" line on the Controls tab.
+- Not done yet: two login roles (owner/reception), photo captions, two-step sign-in.
