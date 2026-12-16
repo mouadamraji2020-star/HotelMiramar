@@ -101,3 +101,10 @@ English, French, Spanish and Arabic (Arabic switches the page to right-to-left).
 - `supabase/admins.sql` replaces the single hard-coded e-mail in `is_admin()` by the table `site_admins` (no API access). Handover steps are written at the bottom of that file: create the owner's user in Authentication > Users, insert his e-mail into `site_admins`, he changes his password in Account, then remove the previous admin.
 
 - Restaurant phone: `CONFIG.restaurantPhone` (+212 5 39 34 10 83) is shown in the Private occasions card and in the Contact section (class `js-rphone`). Not yet editable from the admin page (planned: Hotel details tab).
+
+
+## Send from your own email (booking form)
+Under the normal "Send reservation request" button the form has two extra buttons: "Open my email app" (mailto) and "Open Gmail". They open a ready-written email to CONFIG.bookingEmail (currently the TEST inbox moadamraji2023@gmail.com; switch to the hotel email at go-live). Texts: alt_or, send_mail, send_gmail (EN/FR/ES/AR).
+
+## Domain
+hotelmiramartanger.com (CapConnect). DNS: 4 A records -> 185.199.108/109/110/111.153, www CNAME -> mouadamraji2020-star.github.io. GitHub Pages custom domain saved (DNS check successful). Remaining: tick Enforce HTTPS, add the domain to Supabase redirect URLs and Web3Forms.
