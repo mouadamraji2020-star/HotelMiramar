@@ -121,3 +121,6 @@ FormSubmit failed again from Moad's phone ("Load failed", on Wi-Fi too), so CONF
 
 ## UPDATE 3: FormSubmit ACTIVATED, main form uses it
 The hotel inbox clicked 'Activate Form' on 19 Dec 2026 and received the first test request, so FormSubmit now delivers to CONFIG.bookingEmail = hotelmiramartanger@gmail.com. CONFIG.web3formsKey is empty (old test key kept in a comment). The form gives up after 15 s and shows the email/phone fallback. If the hotel changes its email address, FormSubmit must be re-activated for the new address.
+
+## UPDATE 4: FINAL - Web3Forms key of the HOTEL
+FormSubmit was unreliable from Moad's phone, so the main form uses Web3Forms again, now with a key created with hotelmiramartanger@gmail.com (form 'Hotel Miramar Reservations', site https://hotelmiramartanger.com). CONFIG.web3formsKey = ac44c485-6756-4ebb-ba23-a0b01445aa75 (public key). Requests now arrive in the hotel inbox. To change the receiving address: create a new Web3Forms key with the new address and replace CONFIG.web3formsKey.
