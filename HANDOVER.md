@@ -118,3 +118,6 @@ CONFIG.web3formsKey is empty, so the form uses FormSubmit and sends to CONFIG.bo
 
 ## UPDATE 2: back on Web3Forms
 FormSubmit failed again from Moad's phone ("Load failed", on Wi-Fi too), so CONFIG.web3formsKey is set again. Web3Forms emails go to the inbox of the account that owns the key (test inbox moadamraji2023@gmail.com) until a key is made with hotelmiramartanger@gmail.com. The "email app"/Gmail buttons and the failure fallback link go straight to the hotel inbox. The form now gives up after 15 s and shows the fallback.
+
+## UPDATE 3: FormSubmit ACTIVATED, main form uses it
+The hotel inbox clicked 'Activate Form' on 19 Dec 2026 and received the first test request, so FormSubmit now delivers to CONFIG.bookingEmail = hotelmiramartanger@gmail.com. CONFIG.web3formsKey is empty (old test key kept in a comment). The form gives up after 15 s and shows the email/phone fallback. If the hotel changes its email address, FormSubmit must be re-activated for the new address.
