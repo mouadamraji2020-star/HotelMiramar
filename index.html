@@ -1191,16 +1191,18 @@ $("rv-next").onclick = () => {
   step(2); setTimeout(()=>$("rv-name").focus(),50);
 };
 $("rv-back").onclick = () => step(1);
+const frDate = d => String(d).split("-").reverse().join("/");
+const roomFr = r => r.row ? (r.row.name_fr || r.row.name_en || "") : (T.fr[r.k + "_name"] || r.en);
 function mailParts(){
   const d=T[lang], name=$("rv-name").value.trim(), phone=$("rv-phone").value.trim(), email=$("rv-email").value.trim();
   if (!name || phone.replace(/\D/g,"").length<8 || !/^\S+@\S+\.\S+$/.test(email)) { err("rv-err2", d.e_fields); return null; }
   const r=ROOMS.find(x=>x.k===selRoom);
-  const subject=`Reservation request — ${name} — ${$("rv-in").value} → ${$("rv-out").value}`;
-  const body=["New reservation request (not confirmed until the deposit is received)","",
-    "Guest name: "+name,"Phone: "+phone,"Email: "+email,"",
-    "Room: "+r.en,"Check-in: "+$("rv-in").value,"Check-out: "+$("rv-out").value,"Nights: "+nights(),"Guests: "+$("rv-guests").value,
-    "Estimated arrival: "+($("rv-time").value||"-"),"Message: "+($("rv-note").value.trim()||"-"),"Website language: "+lang.toUpperCase(),"",
-    "Action required: reply to the guest by email to confirm availability and explain the deposit."].join("\n");
+  const subject=`Demande de réservation — ${name} — ${frDate($("rv-in").value)} → ${frDate($("rv-out").value)}`;
+  const body=["Nouvelle demande de réservation (non confirmée tant que l'acompte n'est pas reçu)","",
+    "Nom du client : "+name,"Téléphone : "+phone,"Email : "+email,"",
+    "Chambre : "+roomFr(r),"Arrivée : "+frDate($("rv-in").value),"Départ : "+frDate($("rv-out").value),"Nuits : "+nights(),"Personnes : "+$("rv-guests").value,
+    "Heure d'arrivée estimée : "+($("rv-time").value||"-"),"Message : "+($("rv-note").value.trim()||"-"),"Langue du site : "+lang.toUpperCase(),"",
+    "À faire : répondre au client par email pour confirmer la disponibilité et expliquer l'acompte."].join("\n");
   return {subject, body};
 }
 $("rv-mailto").onclick = () => { const m=mailParts(); if(!m) return;
@@ -1214,29 +1216,29 @@ $("rv-step2").addEventListener("submit", async e => {
   if (!name || phone.replace(/\D/g,"").length<8 || !/^\S+@\S+\.\S+$/.test(email)) return err("rv-err2", d.e_fields);
   const r=ROOMS.find(x=>x.k===selRoom), btn=$("rv-send"); btn.disabled=true; btn.textContent=d.sending;
   const data = {
-    _subject: `${spamFlag}Reservation request — ${name} — ${$("rv-in").value} → ${$("rv-out").value}`,
+    _subject: `${spamFlag}Demande de réservation — ${name} — ${frDate($("rv-in").value)} → ${frDate($("rv-out").value)}`,
     _template: "table", _captcha: "false", _replyto: email,
-    "Request type": "Reservation request (not confirmed until the deposit is received)",
-    "Next step": "Reply to the guest by email to confirm availability and explain the deposit",
-    "Guest name": name, "Phone": phone, "Email": email,
-    "Check-in": $("rv-in").value, "Check-out": $("rv-out").value, "Nights": nights(),
-    "Guests": $("rv-guests").value, "Room": r.en,
-    "Arrival time": $("rv-time").value || "-", "Message": $("rv-note").value.trim() || "-",
-    "Website language": lang.toUpperCase()
+    "Type de demande": "Demande de réservation (non confirmée tant que l'acompte n'est pas reçu)",
+    "À faire": "Répondre au client par email pour confirmer la disponibilité et expliquer l'acompte",
+    "Nom du client": name, "Téléphone": phone, "Email": email,
+    "Arrivée": frDate($("rv-in").value), "Départ": frDate($("rv-out").value), "Nuits": nights(),
+    "Personnes": $("rv-guests").value, "Chambre": roomFr(r),
+    "Heure d'arrivée estimée": $("rv-time").value || "-", "Message": $("rv-note").value.trim() || "-",
+    "Langue du site": lang.toUpperCase()
   };
   try{
     let res, j, svc; const ac=new AbortController(); const to=setTimeout(()=>ac.abort(),15000);
     if (CONFIG.web3formsKey) {
       svc = "Web3Forms";
       const w = {access_key: CONFIG.web3formsKey, subject: data._subject, from_name: name, email: email, botcheck: "",
-        "Request": "New reservation request (not confirmed until the deposit is received)",
-        "Guest email (reply to this address)": email,
-        "Room": r.en,
-        "Check-in": data["Check-in"], "Check-out": data["Check-out"], "Nights": String(data["Nights"]), "Guests": String(data["Guests"]),
-        "Guest name": name, "Phone": phone,
-        "Estimated arrival": data["Arrival time"], "Message": data["Message"],
-        "Website language": data["Website language"],
-        "Action required": "Reply to the guest by email to confirm availability and explain the deposit"};
+        "Demande": "Nouvelle demande de réservation (non confirmée tant que l'acompte n'est pas reçu)",
+        "Email du client (répondre à cette adresse)": email,
+        "Nom du client": name, "Téléphone": phone,
+        "Chambre": data["Chambre"],
+        "Arrivée": data["Arrivée"], "Départ": data["Départ"], "Nuits": String(data["Nuits"]), "Personnes": String(data["Personnes"]),
+        "Heure d'arrivée estimée": data["Heure d'arrivée estimée"], "Message": data["Message"],
+        "Langue du site": data["Langue du site"],
+        "À faire": "Répondre au client par email pour confirmer la disponibilité et expliquer l'acompte"};
       res = await fetch("https://api.web3forms.com/submit", {method:"POST", headers:{"Content-Type":"application/json","Accept":"application/json"}, body:JSON.stringify(w), signal:ac.signal});
     } else {
       svc = "FormSubmit";

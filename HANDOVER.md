@@ -124,3 +124,6 @@ The hotel inbox clicked 'Activate Form' on 19 Dec 2026 and received the first te
 
 ## UPDATE 4: FINAL - Web3Forms key of the HOTEL
 FormSubmit was unreliable from Moad's phone, so the main form uses Web3Forms again, now with a key created with hotelmiramartanger@gmail.com (form 'Hotel Miramar Reservations', site https://hotelmiramartanger.com). CONFIG.web3formsKey = ac44c485-6756-4ebb-ba23-a0b01445aa75 (public key). Requests now arrive in the hotel inbox. To change the receiving address: create a new Web3Forms key with the new address and replace CONFIG.web3formsKey.
+
+## Emails received by the hotel are in FRENCH
+Subject "Demande de réservation — Nom — JJ/MM/AAAA → JJ/MM/AAAA" and all labels (Nom du client, Téléphone, Chambre, Arrivée, Départ, Nuits, Personnes, Heure d'arrivée estimée, Message, Langue du site, À faire) are French, whatever language the guest used on the site. Same for the "Open my email app / Open Gmail" messages. Room name is the French one; dates are DD/MM/YYYY. Code: mailParts(), the `data` object and the Web3Forms payload `w` in index.html.
