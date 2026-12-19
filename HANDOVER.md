@@ -108,3 +108,7 @@ Under the normal "Send reservation request" button the form has two extra button
 
 ## Domain
 hotelmiramartanger.com (CapConnect). DNS: 4 A records -> 185.199.108/109/110/111.153, www CNAME -> mouadamraji2020-star.github.io. GitHub Pages custom domain saved (DNS check successful). Remaining: tick Enforce HTTPS, add the domain to Supabase redirect URLs and Web3Forms.
+
+## Where reservation emails go (important)
+- "Open my email app", "Open Gmail" and the "send it by email instead" link after an error use CONFIG.mailtoEmail = hotelmiramartanger@gmail.com (the hotel inbox).
+- The main "Send reservation request" button uses Web3Forms: it still delivers to the inbox of the Web3Forms ACCOUNT that owns the key (currently the test inbox moadamraji2023@gmail.com). Changing CONFIG.bookingEmail does NOT change that. To move it to the hotel, create a Web3Forms key with hotelmiramartanger@gmail.com and paste it in CONFIG.web3formsKey.

@@ -984,6 +984,7 @@ const CONFIG = {
   restaurantPhone: "+212 5 39 34 10 83",   // ← restaurant phone number
   email:    "hotelmiramartanger@gmail.com", // ← email shown to guests on the site
   web3formsKey: "fa0fb195-6c32-4250-8118-6fc63965405b", // ← paste the Web3Forms access key here (it decides which email receives the requests). If empty, FormSubmit is used.
+  mailtoEmail: "hotelmiramartanger@gmail.com", // the "Open my email app / Open Gmail" buttons write to the HOTEL inbox
   bookingEmail: "moadamraji2023@gmail.com", // ← TEMPORARY (testing): reservation requests are sent here. For go-live, set to the hotel email.
 };
 
@@ -1203,9 +1204,9 @@ function mailParts(){
   return {subject, body};
 }
 $("rv-mailto").onclick = () => { const m=mailParts(); if(!m) return;
-  location.href=`mailto:${CONFIG.bookingEmail}?subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.body)}`; };
+  location.href=`mailto:${CONFIG.mailtoEmail}?subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.body)}`; };
 $("rv-gmail").onclick = () => { const m=mailParts(); if(!m) return;
-  window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(CONFIG.bookingEmail)}&su=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.body)}`,"_blank","noopener"); };
+  window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(CONFIG.mailtoEmail)}&su=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.body)}`,"_blank","noopener"); };
 $("rv-step2").addEventListener("submit", async e => {
   e.preventDefault(); const d=T[lang];
   const spamFlag = $("rv-hp").value ? "[CHECK: hidden field filled] " : "";
@@ -1247,7 +1248,7 @@ $("rv-step2").addEventListener("submit", async e => {
     $("rv-main").style.display="none"; $("rv-done").style.display=""; $("rv-step2").reset();
   }catch(ex){
     err("rv-err2", d.e_send + " [" + (ex && ex.message ? ex.message : ex) + "]");
-    const a=document.createElement("a"); a.href=`mailto:${CONFIG.bookingEmail}?subject=${encodeURIComponent(data._subject)}&body=${encodeURIComponent(Object.entries(data).filter(([k])=>!k.startsWith("_")).map(([k,v])=>k+": "+v).join("\n"))}`;
+    const a=document.createElement("a"); a.href=`mailto:${CONFIG.mailtoEmail}?subject=${encodeURIComponent(data._subject)}&body=${encodeURIComponent(Object.entries(data).filter(([k])=>!k.startsWith("_")).map(([k,v])=>k+": "+v).join("\n"))}`;
     a.textContent=" "+d.e_mail; a.style.cssText="font-weight:500;text-decoration:underline"; $("rv-err2").appendChild(a);
     const c=document.createElement("div"); c.style.cssText="margin-top:8px;font-weight:600"; c.innerHTML=esc2(d.e_call)+" <a href=\"tel:"+CONFIG.phone.replace(/\s/g,"")+"\" style=\"text-decoration:underline\">"+esc2(CONFIG.phone)+"</a>"; $("rv-err2").appendChild(c);
   }finally{ btn.disabled=false; btn.textContent=d.send_req; }
