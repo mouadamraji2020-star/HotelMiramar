@@ -112,3 +112,6 @@ hotelmiramartanger.com (CapConnect). DNS: 4 A records -> 185.199.108/109/110/111
 ## Where reservation emails go (important)
 - "Open my email app", "Open Gmail" and the "send it by email instead" link after an error use CONFIG.mailtoEmail = hotelmiramartanger@gmail.com (the hotel inbox).
 - The main "Send reservation request" button uses Web3Forms: it still delivers to the inbox of the Web3Forms ACCOUNT that owns the key (currently the test inbox moadamraji2023@gmail.com). Changing CONFIG.bookingEmail does NOT change that. To move it to the hotel, create a Web3Forms key with hotelmiramartanger@gmail.com and paste it in CONFIG.web3formsKey.
+
+## UPDATE: main form now uses FormSubmit -> hotel inbox
+CONFIG.web3formsKey is empty, so the form uses FormSubmit and sends to CONFIG.bookingEmail = hotelmiramartanger@gmail.com. FormSubmit needs a ONE-TIME activation: the first request makes it email the hotel inbox an "Activate" link; someone must click it (check Spam). Earlier FormSubmit gave "Failed to fetch" on Moad's network; if that happens again, put the Web3Forms key back (old key is in a comment in CONFIG).
