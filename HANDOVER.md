@@ -115,3 +115,6 @@ hotelmiramartanger.com (CapConnect). DNS: 4 A records -> 185.199.108/109/110/111
 
 ## UPDATE: main form now uses FormSubmit -> hotel inbox
 CONFIG.web3formsKey is empty, so the form uses FormSubmit and sends to CONFIG.bookingEmail = hotelmiramartanger@gmail.com. FormSubmit needs a ONE-TIME activation: the first request makes it email the hotel inbox an "Activate" link; someone must click it (check Spam). Earlier FormSubmit gave "Failed to fetch" on Moad's network; if that happens again, put the Web3Forms key back (old key is in a comment in CONFIG).
+
+## UPDATE 2: back on Web3Forms
+FormSubmit failed again from Moad's phone ("Load failed", on Wi-Fi too), so CONFIG.web3formsKey is set again. Web3Forms emails go to the inbox of the account that owns the key (test inbox moadamraji2023@gmail.com) until a key is made with hotelmiramartanger@gmail.com. The "email app"/Gmail buttons and the failure fallback link go straight to the hotel inbox. The form now gives up after 15 s and shows the fallback.
