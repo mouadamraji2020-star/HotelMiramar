@@ -1225,7 +1225,7 @@ $("rv-step2").addEventListener("submit", async e => {
     "Website language": lang.toUpperCase()
   };
   try{
-    let res, j, svc;
+    let res, j, svc; const ac=new AbortController(); const to=setTimeout(()=>ac.abort(),15000);
     if (CONFIG.web3formsKey) {
       svc = "Web3Forms";
       const w = {access_key: CONFIG.web3formsKey, subject: data._subject, from_name: name, email: email, botcheck: "",
@@ -1237,16 +1237,18 @@ $("rv-step2").addEventListener("submit", async e => {
         "Estimated arrival": data["Arrival time"], "Message": data["Message"],
         "Website language": data["Website language"],
         "Action required": "Reply to the guest by email to confirm availability and explain the deposit"};
-      res = await fetch("https://api.web3forms.com/submit", {method:"POST", headers:{"Content-Type":"application/json","Accept":"application/json"}, body:JSON.stringify(w)});
+      res = await fetch("https://api.web3forms.com/submit", {method:"POST", headers:{"Content-Type":"application/json","Accept":"application/json"}, body:JSON.stringify(w), signal:ac.signal});
     } else {
       svc = "FormSubmit";
-      res = await fetch("https://formsubmit.co/ajax/" + CONFIG.bookingEmail, {method:"POST", headers:{"Content-Type":"application/json","Accept":"application/json"}, body:JSON.stringify(data)});
+      res = await fetch("https://formsubmit.co/ajax/" + CONFIG.bookingEmail, {method:"POST", headers:{"Content-Type":"application/json","Accept":"application/json"}, body:JSON.stringify(data), signal:ac.signal});
     }
+    clearTimeout(to);
     j = await res.json().catch(()=>({}));
     if (!res.ok || String(j.success)==="false") throw new Error(svc + " " + res.status + ": " + (j.message||"no message"));
     if (typeof track === "function") track("request_sent", {room: selRoom, nights: nights(), guests: +$("rv-guests").value});
     $("rv-main").style.display="none"; $("rv-done").style.display=""; $("rv-step2").reset();
-  }catch(ex){
+  }catch(ex0){
+    const ex = (ex0 && ex0.name==="AbortError") ? new Error("no answer after 15 s (network or service)") : ex0;
     err("rv-err2", d.e_send + " [" + (ex && ex.message ? ex.message : ex) + "]");
     const a=document.createElement("a"); a.href=`mailto:${CONFIG.mailtoEmail}?subject=${encodeURIComponent(data._subject)}&body=${encodeURIComponent(Object.entries(data).filter(([k])=>!k.startsWith("_")).map(([k,v])=>k+": "+v).join("\n"))}`;
     a.textContent=" "+d.e_mail; a.style.cssText="font-weight:500;text-decoration:underline"; $("rv-err2").appendChild(a);
