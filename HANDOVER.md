@@ -127,3 +127,6 @@ FormSubmit was unreliable from Moad's phone, so the main form uses Web3Forms aga
 
 ## Emails received by the hotel are in FRENCH
 Subject "Demande de réservation — Nom — JJ/MM/AAAA → JJ/MM/AAAA" and all labels (Nom du client, Téléphone, Chambre, Arrivée, Départ, Nuits, Personnes, Heure d'arrivée estimée, Message, Langue du site, À faire) are French, whatever language the guest used on the site. Same for the "Open my email app / Open Gmail" messages. Room name is the French one; dates are DD/MM/YYYY. Code: mailParts(), the `data` object and the Web3Forms payload `w` in index.html.
+
+## Green call button in the header
+Round green phone button (.btn-call in the menu on computers, .hcall next to the burger on phones/tablets). It is a tel: link to CONFIG.phone (number also shown as tooltip). Label for screen readers uses the existing "call" text in the 4 languages. CSS right after `.burger` in index.html.
