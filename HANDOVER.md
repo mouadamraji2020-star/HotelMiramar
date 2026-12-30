@@ -130,3 +130,5 @@ Subject "Demande de réservation — Nom — JJ/MM/AAAA → JJ/MM/AAAA" and all 
 
 ## Green call button in the header
 Round green phone button (.btn-call in the menu on computers, .hcall next to the burger on phones/tablets). It is a tel: link to CONFIG.phone (number also shown as tooltip). Label for screen readers uses the existing "call" text in the 4 languages. CSS right after `.burger` in index.html.
+
+Update: tapping the green call button opens a small card (#cm) with the hotel number in large text, a green "Call now" (tel: link), "Copy number" and "Close" (texts call_title, call_now, call_copy, call_copied in 4 languages). This works even where a browser blocks the phone dialer.
